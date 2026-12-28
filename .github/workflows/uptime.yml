@@ -1,0 +1,23 @@
+name: uptime
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+permissions:
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check nytandian.com
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 https://nytandian.com/)
+          echo "HTTP $code"
+          if [ "$code" != "200" ]; then echo "DOWN $code" >> $GITHUB_ENV; exit 1; fi
+      - name: Open issue on failure
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.create({owner: context.repo.owner, repo: context.repo.repo,
+              title: 'nytandian.com down ' + new Date().toISOString(), body: 'Uptime check failed.'});
